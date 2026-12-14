@@ -71,28 +71,90 @@
 }
 .nav {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px 34px;
+  gap: 30px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.navItem {
-  font-size: 21px;
-  line-height: 28px;
-  letter-spacing: 0.14em;
+.hud .navItem {
+  padding: 6px 0;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--ui);
   text-shadow: var(--shade);
   transition: color 0.15s;
 }
-.navItem:hover,
-.navItem[aria-current="true"] {
+.hud .navItem:hover {
   color: #fff;
 }
-.navItem[aria-current="true"] {
-  box-shadow: 0 2px 0 var(--accent);
+.hud .navItem[aria-current="true"] {
+  color: var(--accent);
+}
+.hud .menuButton {
+  display: none;
+}
+/* Where the words do not fit on one line: a button, and the same words large over the darkened room. */
+@media (max-width: 1080px), (max-height: 480px) {
+  .hud .menuButton {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    /* the bars line up with the edge of the page, the finger gets more */
+    margin: -5px -11px -5px 0;
+  }
+  .menuButton svg {
+    width: 22px;
+    height: 22px;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+  }
+  .nav {
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    gap: clamp(0px, 1.2vh, 12px);
+    padding: 64px 28px;
+    overflow-y: auto;
+    background: linear-gradient(to left, rgba(10, 7, 5, 0.88), rgba(10, 7, 5, 0.6));
+    backdrop-filter: blur(6px);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
+  }
+  .navBox[data-open="true"] .nav {
+    visibility: visible;
+    opacity: 1;
+  }
+  .hud .navItem {
+    padding: 8px 0;
+    font-size: clamp(20px, 4.4vh, 30px);
+    line-height: 1.2;
+  }
+}
+/* a phone on its side: two columns, clear of the buttons along the bottom */
+@media (max-height: 480px) {
+  .nav {
+    display: grid;
+    grid-template: repeat(3, auto) / auto auto;
+    grid-auto-flow: column;
+    justify-content: end;
+    align-content: center;
+    justify-items: end;
+    gap: 6px 56px;
+  }
+  .hud .navItem {
+    font-size: 24px;
+  }
 }
 
 /* name tag that follows the cursor over things in the room */
@@ -220,7 +282,7 @@
   text-decoration: none;
   color: var(--ui);
 }
-/* the LO-FI pill is a button; put back what the .hud button reset takes off */
+/* the Lite pill is a button; put back what the .hud button reset takes off */
 .hud button.pill {
   padding: 3px 14px 3px 12px;
   border: 1px solid var(--hair);
@@ -235,6 +297,10 @@ button.pill:hover,
 .pill button:hover {
   color: #fff;
 }
+.pill button {
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
 .pill button[aria-pressed="false"] {
   color: var(--ui-dim);
 }
@@ -242,8 +308,20 @@ button.pill:hover,
   color: var(--accent);
 }
 .pill svg {
-  width: 12px;
-  height: 12px;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.hud button.iconPill {
+  padding: 3px 11px;
+  color: var(--ui-dim);
+}
+.hud button.iconPill[data-on="true"] {
+  color: var(--accent);
+}
+.iconPill svg {
+  width: 17px;
+  height: 17px;
 }
 
 /* ---------- side panel ---------- */
@@ -590,17 +668,38 @@ button.pill:hover,
 @media (max-width: 760px) {
   .top {
     padding: 16px;
-    align-items: flex-start;
   }
   .nav {
-    gap: 2px 18px;
-  }
-  .navItem {
-    font-size: 16px;
-    line-height: 24px;
+    padding: 64px 16px;
   }
   .foot {
-    padding: 14px 16px;
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .pills {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  /* tall enough for a finger */
+  .pill,
+  .hud button.pill {
+    padding-block: 0;
+    padding-inline: 13px;
+    line-height: 38px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+  .hud .pill button {
+    padding: 0 5px;
+    margin: 0 -3px;
+  }
+  .leave {
+    line-height: 40px;
+  }
+  /* close to a thing the room is short of width: the Lite page can wait until the visitor is back */
+  .litePill[data-away="true"] {
+    display: none;
   }
   .panel {
     top: auto;
@@ -885,8 +984,9 @@ button.pill:hover,
   .pill {
     min-height: 44px;
   }
-  .pill {
-    padding: 5px 16px;
+  .pill,
+  .hud button.pill {
+    padding-block: 0;
   }
   .leave kbd,
   .back kbd {

@@ -136,7 +136,7 @@ export function PerfApply() {
           l.castShadow = Boolean(l.userData.perfCast) && flags.shadows;
         } else if (!l.userData.perfCast) {
           if ((l as THREE.PointLight).isPointLight) l.visible = flags.lightsPoint;
-          else if ((l as THREE.SpotLight).isSpotLight) l.visible = flags.lightsSpot;
+          else if ((l as THREE.SpotLight).isSpotLight || (l as THREE.RectAreaLight).isRectAreaLight) l.visible = flags.lightsSpot;
         }
       });
     apply();

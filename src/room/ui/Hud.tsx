@@ -9,7 +9,7 @@ import { profile } from "@/content/data";
 import type { StringKey } from "@/content/strings";
 import { useLangStore, useT } from "@/state/lang";
 import { finderCam, lookFinderCam, resetFinderCam } from "../finderCam";
-import { FOCUS_LABEL, useRoom } from "../store";
+import { FOCUS_LABEL, useRoom, type FocusId } from "../store";
 import { holdCancel, holdMove, holdStart, tap, tapClick } from "../touch";
 import { tvBack } from "../tv/program";
 import { SidePanel } from "./Panels";
@@ -40,7 +40,7 @@ function HoverLabel() {
     el.style.transform = `translate(${x}px, ${y}px)`;
   }, [tapTip]);
   const label: StringKey | null = typeof showTip === "string" ? showTip : showTip?.text ?? null;
-  const lines = label ? (typeof showTip === "string" ? t(label).split(" â€” ")[0] : t(label)).split("\n") : [];
+  const lines = label ? (typeof showTip === "string" ? t(label).split(" — ")[0] : t(label)).split("\n") : [];
   return (
     <div ref={ref} className={s.hover} data-on={!!label} data-tap={!!tapTip} role="status" aria-live="polite">
       {/* a name; and for some things a few lines under it */}
@@ -74,6 +74,11 @@ function LangPill() {
   const setLang = useLangStore((r) => r.setLang);
   return (
     <div className={s.pill} role="group" aria-label="Bahasa / Language">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2">
+        <circle cx="8" cy="8" r="6.4" />
+        <ellipse cx="8" cy="8" rx="2.8" ry="6.4" />
+        <path d="M1.6 8h12.8M2.5 4.8h11M2.5 11.2h11" />
+      </svg>
       <TipButton id="lang-id" tip="lang_tip" aria-pressed={lang === "id"} onClick={() => setLang("id")}>
         ID
       </TipButton>
@@ -81,6 +86,84 @@ function LangPill() {
         EN
       </TipButton>
     </div>
+  );
+}
+
+/** Sound on or off: a speaker, with its waves or crossed out. */
+function SoundPill() {
+  const t = useT();
+  const sound = useRoom((r) => r.sound);
+  const setSound = useRoom((r) => r.setSound);
+  const label = t(sound ? "sound_turn_off" : "sound_turn_on");
+  return (
+    <button className={`${s.pill} ${s.iconPill}`} data-on={sound} aria-label={label} title={label} onClick={() => setSound(!sound)}>
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M1.6 6v4h2.6L7.8 13V3L4.2 6z" fill="currentColor" />
+        {sound ? <path d="M10.4 5.8a3.2 3.2 0 0 1 0 4.4M12.4 3.8a6 6 0 0 1 0 8.4" /> : <path d="M10.8 6l4 4M14.8 6l-4 4" />}
+      </svg>
+    </button>
+  );
+}
+
+type Stop = { label: StringKey; focus: FocusId; frame?: "degree" | "cert" };
+const STOPS: Stop[] = [
+  { label: "go_experience", focus: "tapes" },
+  { label: "go_projects", focus: "cds" },
+  { label: "go_education", focus: "frames", frame: "degree" },
+  { label: "go_certs", focus: "frames", frame: "cert" },
+  { label: "go_skills", focus: "notes" },
+  { label: "go_contacts", focus: "cards" },
+];
+
+/**
+ * The way to the things in the room by name. A line of words on a wide screen; where that does
+ * not fit, a button that opens the same words large over the darkened room.
+ */
+function MainNav() {
+  const t = useT();
+  const focus = useRoom((r) => r.focus);
+  const frameZoom = useRoom((r) => r.frameZoom);
+  const setFocus = useRoom((r) => r.setFocus);
+  const setFrameZoom = useRoom((r) => r.setFrameZoom);
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // Escape shuts the menu and goes no further, so the view behind it stays where it is
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
+  return (
+    <nav className={s.navBox} data-open={open} aria-label={t("menu")}>
+      <button ref={toggle} className={s.menuButton} aria-expanded={open} aria-controls="room-nav" aria-label={t(open ? "close" : "menu")} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d={open ? "M4 4l12 12M16 4L4 16" : "M2 5.5h16M2 10h16M2 14.5h16"} />
+        </svg>
+      </button>
+      <ul id="room-nav" className={s.nav} onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+        {STOPS.map((stop) => (
+          <li key={stop.label}>
+            <button
+              className={s.navItem}
+              aria-current={focus === stop.focus && (!stop.frame || frameZoom === stop.frame) ? "true" : undefined}
+              onClick={() => {
+                setOpen(false);
+                setFocus(stop.focus);
+                if (stop.frame) setFrameZoom(stop.frame);
+              }}
+            >
+              {t(stop.label)}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -303,10 +386,10 @@ function Viewfinder() {
       {input === "touch" && (
         <div className={s.pad} aria-label={t("finder_touch")}>
           <div className={s.padKeys}>
-            <PadKey id="finder-up" tip="finder_touch" className={s.padUp} label="â–²" on={() => finderCam.keys.add("KeyE")} off={() => finderCam.keys.delete("KeyE")} />
-            <PadKey id="finder-left" tip="finder_touch" className={s.padLeft} label="â—€" on={() => finderCam.keys.add("KeyA")} off={() => finderCam.keys.delete("KeyA")} />
-            <PadKey id="finder-down" tip="finder_touch" className={s.padDown} label="â–¼" on={() => finderCam.keys.add("KeyQ")} off={() => finderCam.keys.delete("KeyQ")} />
-            <PadKey id="finder-right" tip="finder_touch" className={s.padRight} label="â–¶" on={() => finderCam.keys.add("KeyD")} off={() => finderCam.keys.delete("KeyD")} />
+            <PadKey id="finder-up" tip="finder_touch" className={s.padUp} label="▲" on={() => finderCam.keys.add("KeyE")} off={() => finderCam.keys.delete("KeyE")} />
+            <PadKey id="finder-left" tip="finder_touch" className={s.padLeft} label="◀" on={() => finderCam.keys.add("KeyA")} off={() => finderCam.keys.delete("KeyA")} />
+            <PadKey id="finder-down" tip="finder_touch" className={s.padDown} label="▼" on={() => finderCam.keys.add("KeyQ")} off={() => finderCam.keys.delete("KeyQ")} />
+            <PadKey id="finder-right" tip="finder_touch" className={s.padRight} label="▶" on={() => finderCam.keys.add("KeyD")} off={() => finderCam.keys.delete("KeyD")} />
           </div>
           <div className={s.padActions}>
             <PadKey id="finder-walk" tip="finder_touch" label={t("walk")} on={() => finderCam.keys.add("KeyW")} off={() => finderCam.keys.delete("KeyW")} />
@@ -318,7 +401,7 @@ function Viewfinder() {
   );
 }
 
-/** Asks before leaving the room for the Lite page; raised by the Bauhaus poster and the LO-FI button. */
+/** Asks before leaving the room for the Lite page; raised by the Bauhaus poster and the Lite button. */
 function LiteConfirm() {
   const t = useT();
   const router = useRouter();
@@ -361,8 +444,6 @@ export function Hud() {
   const input = useRoom((r) => r.input);
   const setFocus = useRoom((r) => r.setFocus);
   const finder = useRoom((r) => r.finder);
-  const sound = useRoom((r) => r.sound);
-  const setSound = useRoom((r) => r.setSound);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -390,6 +471,8 @@ export function Hud() {
           <img className={s.mark} src={asset("/logo.png")} alt="" />
           {profile.name}
         </button>
+        {/* at the viewfinder the whole screen belongs to the camera */}
+        {booted && !finder && <MainNav />}
       </header>
 
       <HoverLabel />
@@ -422,22 +505,16 @@ export function Hud() {
               </TipButton>
             </div>
           )}
-          {booted && (
-            <div className={s.pill}>
-              <button aria-pressed={sound} onClick={() => setSound(!sound)}>
-                {t("sound")}
-              </button>
-            </div>
-          )}
+          {booted && <SoundPill />}
           <LangPill />
           {/* while the guitar is being played the corner belongs to its two switches */}
           {focus !== "guitar" && (
-            <button className={s.pill} title={t("lofi_tip")} onClick={() => useRoom.getState().setConfirmLite(true)}>
+            <button className={`${s.pill} ${s.litePill}`} data-away={focus !== null} title={t("lite_tip")} onClick={() => useRoom.getState().setConfirmLite(true)}>
               <svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2">
                 <rect x="1.6" y="0.6" width="8.8" height="10.8" rx="1" />
                 <path d="M3.8 3.6h4.4M3.8 6h4.4M3.8 8.4h2.6" />
               </svg>
-              {t("lofi")}
+              {t("lite_version")}
             </button>
           )}
         </div>

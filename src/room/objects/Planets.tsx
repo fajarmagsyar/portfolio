@@ -7,6 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { click } from "@/audio/sfx";
 import { Interactive } from "../Interactive";
+import { FadeOnFocus } from "./Props";
 import { POS, SATURN_GLOBE_R, SATURN_GLOBE_Y, SATURN_SCALE } from "../layout";
 import { hint } from "../hint";
 import { orbit } from "../orbit";
@@ -303,7 +304,7 @@ function Globe({ index, map, turn }: { index: number; map: THREE.Texture; turn: 
             }}
           >
             <sphereGeometry args={[SATURN_GLOBE_R, 64, 40]} />
-            <meshStandardMaterial ref={skin} map={map} emissiveMap={map} color="#6a6a6a" emissive="#ffffff" emissiveIntensity={1.1} roughness={0.55} toneMapped={false} />
+            <meshStandardMaterial ref={skin} transparent map={map} emissiveMap={map} color="#6a6a6a" emissive="#ffffff" emissiveIntensity={1.1} roughness={0.55} toneMapped={false} />
           </mesh>
         </group>
       </group>
@@ -372,6 +373,7 @@ export function SaturnLamp() {
         m.receiveShadow = true;
         mat.envMapIntensity = 1.6;
       }
+      mat.transparent = true; // so it can fade (see below) without the shaders being built again
       m.material = mat;
     });
     return c;
@@ -400,11 +402,14 @@ export function SaturnLamp() {
 
   return (
     <Interactive target="saturn" position={POS.saturn}>
-      <primitive object={stand} scale={SATURN_SCALE} rotation={[0, 0.9, 0]} />
-      {PLANETS.map((p, i) => {
-        const map = got[p.id];
-        return map ? <Globe key={p.id} index={i} map={map} turn={turn} /> : null;
-      })}
+      {/* it stands between the camera and the certificates, so it steps out of the way while they are read; its light stays */}
+      <FadeOnFocus focuses={["frames"]} frame="cert">
+        <primitive object={stand} scale={SATURN_SCALE} rotation={[0, 0.9, 0]} />
+        {PLANETS.map((p, i) => {
+          const map = got[p.id];
+          return map ? <Globe key={p.id} index={i} map={map} turn={turn} /> : null;
+        })}
+      </FadeOnFocus>
       <pointLight ref={light} position={HOME} color={PLANETS.find((p) => p.id === "venus")!.light} distance={4} decay={1.7} />
     </Interactive>
   );

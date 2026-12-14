@@ -108,7 +108,7 @@ type RoomState = {
   setFocus: (focus: FocusId | null) => void;
   setHover: (hover: FocusId | null) => void;
   setTip: (tip: StringKey | null) => void;
-  /** the "open the Lite version?" question is up (from the Bauhaus poster or the LO-FI button) */
+  /** the "open the Lite version?" question is up (from the Bauhaus poster or the Lite button) */
   confirmLite: boolean;
   setConfirmLite: (open: boolean) => void;
   setTvScreen: (s: TvScreen) => void;

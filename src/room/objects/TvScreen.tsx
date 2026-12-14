@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 import { blip } from "@/audio/sfx";
 import { hint } from "../hint";
 import { enterAnswer, enterPoint } from "../tv/program";
@@ -18,6 +19,73 @@ import { BOOT_TIME, drawTv, tvKey, tvPointer, tvPointerOut, tvShow, tvWheel, TV_
 // The picture area of Television_01, in the model's own space: the opening in the bezel.
 // The glass behind it is a bulged 10 x 10 grid; the picture is drawn on those very faces.
 export const TUBE = { x0: -0.2492, x1: 0.1184, y0: 0.1193, y1: 0.3991, z: 0.1924 };
+
+// area lights need their lookup tables in place before the first frame
+RectAreaLightUniformsLib.init();
+
+/** How brightly the picture lights the room. */
+const GLOW = 62;
+// A picture tube's white is cold, far colder than the lamp beside it; without this the cyan of the
+// picture lands on the desk as green once the lamplight is mixed in.
+const WHITE = [0.6, 0.9, 1.25];
+
+/**
+ * The light of the picture: a panel the size of the tube, lying on the glass, so what it throws is
+ * as wide and soft as the light of a real screen. Its colour is the average of whatever is being
+ * shown, read off the picture a few times a second: a black screen gives no light.
+ */
+function TvGlow({ canvas }: { canvas: HTMLCanvasElement }) {
+  const light = useRef<THREE.RectAreaLight>(null);
+  const { small, target } = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 16;
+    c.height = 12;
+    const small = c.getContext("2d", { willReadFrequently: true })!;
+    small.imageSmoothingQuality = "high";
+    return { small, target: new THREE.Color(0, 0, 0) };
+  }, []);
+  const last = useRef(-1);
+  useFrame(({ clock }, dt) => {
+    const l = light.current;
+    if (!l) return;
+    const t = clock.elapsedTime;
+    if (t - last.current > 0.15) {
+      last.current = t;
+      const { width, height } = small.canvas;
+      small.drawImage(canvas, 0, 0, width, height);
+      const px = small.getImageData(0, 0, width, height).data;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      // light adds up in linear values, not in the picture's own
+      for (let i = 0; i < px.length; i += 4) {
+        r += toLinear(px[i]);
+        g += toLinear(px[i + 1]);
+        b += toLinear(px[i + 2]);
+      }
+      const n = px.length / 4;
+      target.setRGB((r / n) * WHITE[0], (g / n) * WHITE[1], (b / n) * WHITE[2]);
+    }
+    l.color.lerp(target, 1 - Math.exp(-dt * 10));
+    // the tube is never perfectly steady
+    l.intensity = GLOW * (1 + Math.sin(t * 9) * 0.015 + Math.sin(t * 2.3) * 0.03);
+  });
+  // an area light shines along its own -z, so it is turned round to face the room
+  return (
+    <rectAreaLight
+      ref={light}
+      position={[(TUBE.x0 + TUBE.x1) / 2, (TUBE.y0 + TUBE.y1) / 2, TUBE.z]}
+      rotation={[0, Math.PI, 0]}
+      width={TUBE.x1 - TUBE.x0}
+      height={TUBE.y1 - TUBE.y0}
+      color="#000"
+      intensity={GLOW}
+    />
+  );
+}
+
+/** An 8-bit sRGB channel as linear light, 0-1. */
+const toLinear = (v: number) => Math.pow(v / 255, 2.2);
 
 /** Picks the tube's glass faces out of the TV mesh and gives them picture coordinates. */
 function glassGeometry(scene: THREE.Object3D) {
@@ -220,77 +288,80 @@ export function TvScreen({ url }: { url: string }) {
 
   const live = focus === "tv" && phase === "on";
   return (
-    <mesh
-      geometry={geometry}
-      // Before the visitor is in, the glass carries the two ways in: with sound, or without.
-      // The click stops here, so it does not go on to pick up whatever is behind it.
-      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-        holdMove(e.nativeEvent.clientX, e.nativeEvent.clientY);
-        if (touch()) return;
-        if (!booted && e.uv) {
+    <>
+      <TvGlow canvas={canvas} />
+      <mesh
+        geometry={geometry}
+        // Before the visitor is in, the glass carries the two ways in: with sound, or without.
+        // The click stops here, so it does not go on to pick up whatever is behind it.
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          holdMove(e.nativeEvent.clientX, e.nativeEvent.clientY);
+          if (touch()) return;
+          if (!booted && e.uv) {
+            const answer = enterAnswer(e.uv.x, e.uv.y);
+            enterPoint(answer);
+            hint(null);
+            // the two ways in are choices: show the hand while one is under the pointer
+            document.body.style.cursor = answer ? "pointer" : "";
+            return;
+          }
+          if (!live || !e.uv) return;
+          e.stopPropagation();
+          tvPointer(e.uv.x, e.uv.y, "move", lang);
+          // the desktop draws its own pointer on the glass, so the real one is hidden over it
+          document.body.style.cursor = "none";
+        }}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          if (booted || !e.uv) return;
+          e.stopPropagation();
           const answer = enterAnswer(e.uv.x, e.uv.y);
-          enterPoint(answer);
-          hint(null);
-          // the two ways in are choices: show the hand while one is under the pointer
-          document.body.style.cursor = answer ? "pointer" : "";
-          return;
-        }
-        if (!live || !e.uv) return;
-        e.stopPropagation();
-        tvPointer(e.uv.x, e.uv.y, "move", lang);
-        // the desktop draws its own pointer on the glass, so the real one is hidden over it
-        document.body.style.cursor = "none";
-      }}
-      onClick={(e: ThreeEvent<MouseEvent>) => {
-        if (booted || !e.uv) return;
-        e.stopPropagation();
-        const answer = enterAnswer(e.uv.x, e.uv.y);
-        if (!answer) return;
-        tap(`tv-enter-${answer}`, null, e.nativeEvent.clientX, e.nativeEvent.clientY, () => {
-          enterPoint(null);
-          hint(null);
-          useRoom.getState().setSound(answer === "on");
-          blip(880, 0.12);
-          useRoom.getState().setBooted();
-        });
-      }}
-      onPointerDown={(e: ThreeEvent<PointerEvent>) => {
-        if (!e.uv) return;
-        if (!booted) {
-          const answer = enterAnswer(e.uv.x, e.uv.y);
-          if (answer) holdStart(`tv-enter-${answer}`, null, e.nativeEvent.clientX, e.nativeEvent.clientY);
-          return;
-        }
-        if (!live) return;
-        e.stopPropagation();
-        holdStart("tv-screen", "tv_touch", e.nativeEvent.clientX, e.nativeEvent.clientY);
-        if (tap("tv-screen", "tv_touch", e.nativeEvent.clientX, e.nativeEvent.clientY, () => {})) tvPointer(e.uv.x, e.uv.y, "down", lang);
-      }}
-      onPointerUp={(e: ThreeEvent<PointerEvent>) => {
-        holdCancel();
-        if (!live || !e.uv) return;
-        // handled here, on the glass, so the window's own listener does not also hide the pointer
-        e.stopPropagation();
-        e.nativeEvent.stopPropagation();
-        tvPointer(e.uv.x, e.uv.y, "up", lang);
-      }}
-      onPointerCancel={holdCancel}
-      onWheel={(e: ThreeEvent<WheelEvent>) => {
-        if (!live) return;
-        e.stopPropagation();
-        tvWheel(e.deltaY);
-      }}
-      onPointerOut={() => {
-        if (!booted) {
-          enterPoint(null);
-          hint(null);
-          document.body.style.cursor = "";
-        }
-        tvPointerOut();
-        if (live) document.body.style.cursor = "";
-      }}
-    >
-      <shaderMaterial vertexShader={vert} fragmentShader={frag} uniforms={uniforms} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
-    </mesh>
+          if (!answer) return;
+          tap(`tv-enter-${answer}`, null, e.nativeEvent.clientX, e.nativeEvent.clientY, () => {
+            enterPoint(null);
+            hint(null);
+            useRoom.getState().setSound(answer === "on");
+            blip(880, 0.12);
+            useRoom.getState().setBooted();
+          });
+        }}
+        onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+          if (!e.uv) return;
+          if (!booted) {
+            const answer = enterAnswer(e.uv.x, e.uv.y);
+            if (answer) holdStart(`tv-enter-${answer}`, null, e.nativeEvent.clientX, e.nativeEvent.clientY);
+            return;
+          }
+          if (!live) return;
+          e.stopPropagation();
+          holdStart("tv-screen", "tv_touch", e.nativeEvent.clientX, e.nativeEvent.clientY);
+          if (tap("tv-screen", "tv_touch", e.nativeEvent.clientX, e.nativeEvent.clientY, () => {})) tvPointer(e.uv.x, e.uv.y, "down", lang);
+        }}
+        onPointerUp={(e: ThreeEvent<PointerEvent>) => {
+          holdCancel();
+          if (!live || !e.uv) return;
+          // handled here, on the glass, so the window's own listener does not also hide the pointer
+          e.stopPropagation();
+          e.nativeEvent.stopPropagation();
+          tvPointer(e.uv.x, e.uv.y, "up", lang);
+        }}
+        onPointerCancel={holdCancel}
+        onWheel={(e: ThreeEvent<WheelEvent>) => {
+          if (!live) return;
+          e.stopPropagation();
+          tvWheel(e.deltaY);
+        }}
+        onPointerOut={() => {
+          if (!booted) {
+            enterPoint(null);
+            hint(null);
+            document.body.style.cursor = "";
+          }
+          tvPointerOut();
+          if (live) document.body.style.cursor = "";
+        }}
+      >
+        <shaderMaterial vertexShader={vert} fragmentShader={frag} uniforms={uniforms} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+      </mesh>
+    </>
   );
 }

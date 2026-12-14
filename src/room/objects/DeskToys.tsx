@@ -49,14 +49,37 @@ function plastic() {
   return pebble;
 }
 
+// The dark where the mouse meets the desk. The lamp's shadow is too soft to close up under so
+// small a thing, and phones have no lamp shadow at all; without this it seems to hover.
+// The mouse's underside is 67 x 103 mm; the dark reaches a little past it all round.
+const CONTACT = { w: 0.067, d: 0.103, spread: 0.007 };
+let contactTex: THREE.Texture | null = null;
+function contactShadow() {
+  contactTex ??= canvasTexture(128, 192, (ctx, w, h) => {
+    const px = w / (CONTACT.w + CONTACT.spread * 2);
+    const pad = CONTACT.spread * px;
+    // soft edge from many faint outlines, one inside the other (Safari has no blur filter for canvas)
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
+    for (let i = 0; i < 24; i++) {
+      const inset = (i / 24) * pad * 1.6;
+      ctx.beginPath();
+      ctx.roundRect(inset, inset, w - inset * 2, h - inset * 2, w * 0.36 - inset * 0.5);
+      ctx.fill();
+    }
+  });
+  return contactTex;
+}
+
 /** The mouse beside the keyboard. It goes where the visitor's own mouse goes, on its own small patch of desk. */
 export function Mouse() {
   const whole = useClone(MOUSE);
+  const contact = useMemo(() => contactShadow(), []);
   const scene = useMemo(() => {
     // The file's mouse is gloss black. This one is from the same years as the keyboard:
     // grey-beige plastic with a moulded grain, gone a little dull.
     const grain = plastic();
-    const shell = new THREE.MeshStandardMaterial({ color: "#8e8b84", roughness: 0.92, envMapIntensity: 0.35 });
+    // Darker than it would be in daylight, like the keyboard, so the lamp does not bleach out the blue of the tube.
+    const shell = new THREE.MeshStandardMaterial({ color: "#6c6b69", roughness: 0.92, envMapIntensity: 0.35 });
     whole.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
@@ -83,6 +106,10 @@ export function Mouse() {
   return (
     <group ref={ref} position={POS.mouse} rotation={[0, 0.06, 0]}>
       <primitive object={scene} scale={MOUSE_SCALE} />
+      <mesh position={[0, 0.0006, -0.0013]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[CONTACT.w + CONTACT.spread * 2, CONTACT.d + CONTACT.spread * 2]} />
+        <meshBasicMaterial map={contact} transparent opacity={0.75} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>
     </group>
   );
 }

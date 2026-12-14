@@ -412,7 +412,8 @@ function Lights() {
         decay={1.45}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.002}
+        // any more than this and the shadows come away from the things that cast them
+        shadow-bias={-0.0004}
         shadow-radius={16}
       />
       {/* the lamp's light coming back off the room behind the chair */}

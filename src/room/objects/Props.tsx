@@ -9,7 +9,7 @@ import { Interactive } from "../Interactive";
 import { LAMP_ROTATION, POS } from "../layout";
 import { useRoom } from "../store";
 import { SaturnLamp } from "./Planets";
-import { TUBE, TvScreen } from "./TvScreen";
+import { TvScreen } from "./TvScreen";
 
 const path = (id: string) => asset(`/models/${id}/${id}.gltf`);
 
@@ -72,10 +72,13 @@ export function fadable(root: THREE.Object3D) {
     if (m.isMesh) (m.material as THREE.Material).transparent = true;
   });
 }
-/** Holds its children and fades them to nothing while the room is looking at any of `focuses`, and back after; hidden once they are gone, so they cost nothing. */
-export function FadeOnFocus({ focuses, children }: { focuses: string[]; children: React.ReactNode }) {
+/**
+ * Holds its children and fades them to nothing while the room is looking at any of `focuses`, and back after; hidden once they are gone, so they cost nothing.
+ * `frame` narrows "frames" down to one of the two, when only that one is stood in front of.
+ */
+export function FadeOnFocus({ focuses, frame, children }: { focuses: string[]; frame?: "cert" | "degree"; children: React.ReactNode }) {
   const group = useRef<THREE.Group>(null);
-  const away = useRoom((s) => s.focus !== null && focuses.includes(s.focus));
+  const away = useRoom((s) => s.focus !== null && focuses.includes(s.focus) && (!frame || s.frameZoom === frame));
   const fade = useRef(1);
   const awayAt = useRef(-1); // timestamp when away became false (start of return delay)
   useFrame((_, dt) => {
@@ -120,19 +123,11 @@ function TrashCan() {
 }
 
 function Television() {
-  const light = useRef<THREE.SpotLight>(null);
-  const target = useMemo(() => new THREE.Object3D(), []);
-  useFrame(({ clock }) => {
-    if (light.current) light.current.intensity = 1.15 + Math.sin(clock.elapsedTime * 9) * 0.02 + Math.sin(clock.elapsedTime * 2.3) * 0.04;
-  });
-  const x = (TUBE.x0 + TUBE.x1) / 2;
-  const y = (TUBE.y0 + TUBE.y1) / 2;
   return (
     <Interactive target="tv" position={POS.tv} rotation={[0, 0.08, 0]}>
       <Model asset="Television_01" />
+      {/* the picture, and the light it throws on the desk */}
       <TvScreen url={path("Television_01")} />
-      <primitive object={target} position={[x, y, 2.4]} />
-      <spotLight ref={light} target={target} position={[x, y, 0.42]} color="#2e9eff" distance={4.6} decay={1.9} angle={0.78} penumbra={1} />
     </Interactive>
   );
 }
