@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { jobs, jobYears, profile, type Lang } from "@/content/data";
 import { strings } from "@/content/strings";
 import { useRoom, type TvScreen } from "../store";
@@ -266,10 +267,28 @@ export function tvPointer(u: number, v: number, kind: "move" | "down" | "up", la
 export const tvPointerOut = osPointerOut;
 
 /**
- * The picture the tube shows, shared so a touch screen can show the same picture flat and
- * full size (ui/TvTouch.tsx). `live` is true once the machine has started and is in use.
+ * What the rest of the room needs to know about the tube. `live` is true once the machine has
+ * started and is in use; `worldAt` gives the place in the room of a point on the picture (u, v
+ * across it, v upwards); `span` is the picture's width in metres, so the camera can fit it.
  */
-export const tvLink: { canvas: HTMLCanvasElement | null; live: boolean } = { canvas: null, live: false };
+export const tvLink: { live: boolean; worldAt: ((u: number, v: number, out: THREE.Vector3) => THREE.Vector3) | null; span: number } = {
+  live: false,
+  worldAt: null,
+  span: 0,
+};
+
+/**
+ * Leaning in to the tube on a touch screen (pinch, or the zoom key): how much closer than the
+ * usual view the camera is (1 = not at all), and the point on the glass it is closer to.
+ * Read by the camera (Room.tsx); set by the glass (objects/TvScreen.tsx) and ui/TvTouch.tsx.
+ */
+export const tvZoom = { z: 1, point: new THREE.Vector3() };
+
+/** In to a point on the picture by `z`, or back out with z = 1. */
+export function zoomTv(z: number, u?: number, v?: number) {
+  tvZoom.z = Math.min(3, Math.max(1, z));
+  if (u !== undefined && v !== undefined && tvLink.worldAt) tvLink.worldAt(u, v, tvZoom.point);
+}
 export const tvWheel = osWheel;
 
 /** Plain-text version of what the tube shows, for screen readers. */

@@ -1,12 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Caveat, Jost, Permanent_Marker, Cedarville_Cursive, DotGothic16, EB_Garamond, UnifrakturCook, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Archivo, Caveat, Jost, Permanent_Marker, Cedarville_Cursive, DotGothic16, EB_Garamond, UnifrakturCook } from "next/font/google";
+import localFont from "next/font/local";
 import { BASE_PATH } from "@/asset";
 import "./globals.css";
 
-const body = Zen_Kaku_Gothic_New({
+// Zen Kaku Gothic New, cut down to Latin text, punctuation and a few symbols (fonts/, made with
+// pyftsubset). From Google it is a Japanese face in over a hundred pieces per weight, and a
+// canvas that draws with it makes the browser fetch every piece: some 3 MB for the room.
+const body = localFont({
   variable: "--font-body",
-  weight: ["400", "500", "700"],
-  subsets: ["latin"],
+  display: "swap",
+  src: [
+    { path: "./fonts/zen-kaku-gothic-new-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/zen-kaku-gothic-new-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/zen-kaku-gothic-new-Bold.woff2", weight: "700", style: "normal" },
+  ],
 });
 
 const screen = DotGothic16({
@@ -61,10 +69,31 @@ const serif = EB_Garamond({
   subsets: ["latin"],
 });
 
+// Where the site is published (GitHub Pages, under the base path). Link previews need full URLs.
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fajarmagsyar.github.io";
+const TITLE = "Fajar Magsyar — Software Engineer";
+const DESCRIPTION = "Portofolio Fajar Magsyar, full stack programmer di Surabaya. Sebuah kamar 3D berisi TV tabung, kaset, CD, dan gitar.";
+
 export const metadata: Metadata = {
-  title: "Fajar Magsyar — Software Engineer",
-  description:
-    "Portofolio Fajar Magsyar, full stack programmer di Surabaya. Sebuah kamar 3D berisi TV tabung, kaset, CD, dan gitar.",
+  metadataBase: new URL(`${SITE}${BASE_PATH}/`),
+  title: TITLE,
+  description: DESCRIPTION,
+  // the picture a shared link shows: the room at night, from the chair
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Fajar Magsyar",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "id_ID",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Kamar 3D malam hari: TV tabung bertuliskan Fajar Magsyar di atas meja, dengan lampu, kaset, dan jendela berhujan" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["/og.jpg"],
+  },
 };
 
 export const viewport: Viewport = {

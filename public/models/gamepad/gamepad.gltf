@@ -1,37 +1,188 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v3.6.27",
+    "generator": "glTF-Transform v4.5.1",
     "version": "2.0"
   },
-  "scene": 0,
-  "scenes": [
+  "accessors": [
     {
-      "name": "Scene",
-      "nodes": [
-        0
-      ]
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 28638,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 6235,
+      "max": [
+        30439,
+        1424,
+        32767
+      ],
+      "min": [
+        -30439,
+        -1424,
+        -32767
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 6235,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 6235,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 3
     }
   ],
-  "nodes": [
+  "bufferViews": [
     {
-      "mesh": 0,
-      "name": "gamepad"
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 57276,
+      "target": 34963,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 0,
+          "byteLength": 10679,
+          "mode": "TRIANGLES",
+          "byteStride": 2,
+          "count": 28638
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 57276,
+      "byteLength": 49880,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 10680,
+          "byteLength": 25301,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 6235
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 107156,
+      "byteLength": 49880,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 35984,
+          "byteLength": 32993,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 6235
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 157036,
+      "byteLength": 24940,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 68980,
+          "byteLength": 17334,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 6235
+        }
+      }
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "gamepad_nor_gl",
+      "mimeType": "image/jpeg",
+      "uri": "textures/gamepad_nor_gl_1k.jpg"
+    },
+    {
+      "name": "gamepad_diff",
+      "mimeType": "image/jpeg",
+      "uri": "textures/gamepad_diff_1k.jpg"
+    },
+    {
+      "name": "gamepad_metal-gamepad_rough",
+      "mimeType": "image/jpeg",
+      "uri": "textures/gamepad_arm_1k.jpg"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "gamepad.bin",
+      "byteLength": 86316
+    },
+    {
+      "byteLength": 181976,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "fallback": true
+        }
+      }
     }
   ],
   "materials": [
     {
-      "doubleSided": true,
       "name": "gamepad",
-      "normalTexture": {
-        "index": 0
-      },
+      "doubleSided": true,
       "pbrMetallicRoughness": {
         "baseColorTexture": {
-          "index": 1
+          "index": 0
         },
         "metallicRoughnessTexture": {
           "index": 2
         }
+      },
+      "normalTexture": {
+        "index": 1
       }
     }
   ],
@@ -41,119 +192,48 @@
       "primitives": [
         {
           "attributes": {
-            "POSITION": 0,
-            "NORMAL": 1,
-            "TEXCOORD_0": 2
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3
           },
-          "indices": 3,
-          "material": 0
+          "mode": 4,
+          "material": 0,
+          "indices": 0
         }
       ]
     }
   ],
-  "textures": [
+  "nodes": [
     {
-      "sampler": 0,
-      "source": 0
-    },
-    {
-      "sampler": 0,
-      "source": 1
-    },
-    {
-      "sampler": 0,
-      "source": 2
-    }
-  ],
-  "images": [
-    {
-      "mimeType": "image/jpeg",
-      "name": "gamepad_nor_gl",
-      "uri": "textures/gamepad_nor_gl_1k.jpg"
-    },
-    {
-      "mimeType": "image/jpeg",
-      "name": "gamepad_diff",
-      "uri": "textures/gamepad_diff_1k.jpg"
-    },
-    {
-      "mimeType": "image/jpeg",
-      "name": "gamepad_metal-gamepad_rough",
-      "uri": "textures/gamepad_arm_1k.jpg"
-    }
-  ],
-  "accessors": [
-    {
-      "bufferView": 0,
-      "componentType": 5126,
-      "count": 6235,
-      "max": [
-        0.1935473084449768,
-        0.018331991508603096,
-        0.22065633535385132
+      "name": "gamepad",
+      "translation": [
+        -0.00847858190536499,
+        0.008869830635376275,
+        0.003175586462020874
       ],
-      "min": [
-        -0.2105044722557068,
-        -0.0005923302378505468,
-        -0.21430516242980957
+      "scale": [
+        0.21748074889183044,
+        0.21748074889183044,
+        0.21748074889183044
       ],
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 1,
-      "componentType": 5126,
-      "count": 6235,
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 2,
-      "componentType": 5126,
-      "count": 6235,
-      "type": "VEC2"
-    },
-    {
-      "bufferView": 3,
-      "componentType": 5123,
-      "count": 28638,
-      "type": "SCALAR"
+      "mesh": 0
     }
   ],
-  "bufferViews": [
+  "scenes": [
     {
-      "buffer": 0,
-      "byteLength": 74820,
-      "byteOffset": 0,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 74820,
-      "byteOffset": 74820,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 49880,
-      "byteOffset": 149640,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 57276,
-      "byteOffset": 199520,
-      "target": 34963
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
     }
   ],
-  "samplers": [
-    {
-      "magFilter": 9729,
-      "minFilter": 9987
-    }
+  "scene": 0,
+  "extensionsUsed": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
   ],
-  "buffers": [
-    {
-      "byteLength": 256796,
-      "uri": "gamepad.bin"
-    }
+  "extensionsRequired": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
   ]
 }

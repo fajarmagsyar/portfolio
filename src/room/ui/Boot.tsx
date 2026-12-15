@@ -36,12 +36,37 @@ function useLitShapes(ready: boolean) {
 }
 
 /**
+ * The share loaded, as a whole percentage for the label. The files come in several batches and
+ * the loader's own share drops back each time one starts, so the number only ever climbs: it
+ * waits while a new batch catches up, and it counts up smoothly rather than jumping. It stops
+ * at 99 until the room is actually ready.
+ */
+function usePercent(ready: boolean) {
+  const [pct, setPct] = useState(ready ? 100 : 0);
+  useEffect(() => {
+    if (ready) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPct(100);
+      return;
+    }
+    const id = window.setInterval(() => {
+      const { loaded, total } = useProgress.getState();
+      const goal = total ? Math.min(99, Math.floor((loaded / total) * 100)) : 0;
+      setPct((now) => (goal > now ? Math.min(goal, now + Math.max(1, Math.round((goal - now) / 4))) : now));
+    }, 80);
+    return () => window.clearInterval(id);
+  }, [ready]);
+  return pct;
+}
+
+/**
  * Covers the room while its models and textures load: the logo in the dark, its shapes lighting
  * up one at a time. Once all are lit it lifts onto the room; the TV there then asks for a click
  * to enter.
  */
 export function Boot({ ready }: { ready: boolean }) {
   const lit = useLitShapes(ready);
+  const pct = usePercent(ready);
   return (
     <div className={s.boot} data-leaving={lit === SHAPES.length} role="status">
       <div className={s.box}>
@@ -65,7 +90,9 @@ export function Boot({ ready }: { ready: boolean }) {
             </span>
           ))}
         </div>
-        <p className={s.label}>Loading</p>
+        <p className={s.label}>
+          Loading <span className={s.pct}>{pct}%</span>
+        </p>
       </div>
     </div>
   );

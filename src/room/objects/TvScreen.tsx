@@ -3,7 +3,7 @@
 /* eslint-disable react-hooks/immutability -- three.js textures and uniforms are mutable by design */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
@@ -14,7 +14,8 @@ import { useLang, useLangStore } from "@/state/lang";
 import { useRoom } from "../store";
 import { holdCancel, holdMove, holdStart, tap, touch } from "../touch";
 import { useFonts } from "../textures";
-import { BOOT_TIME, drawTv, tvKey, tvLink, tvPointer, tvPointerOut, tvShow, tvWheel, TV_H, TV_W, type TvMode } from "../tv/program";
+import { BOOT_TIME, drawTv, tvKey, tvLink, tvPointer, tvPointerOut, tvShow, tvWheel, tvZoom, zoomTv, TV_H, TV_W, type TvMode } from "../tv/program";
+import { frontScrolls, osHolding, osOverFront } from "../tv/os";
 
 // The picture area of Television_01, in the model's own space: the opening in the bezel.
 // The glass behind it is a bulged 10 x 10 grid; the picture is drawn on those very faces.
@@ -287,20 +288,143 @@ export function TvScreen({ url }: { url: string }) {
   });
 
   const live = focus === "tv" && phase === "on";
+  const glass = useRef<THREE.Mesh>(null);
+  const camera = useThree((s) => s.camera);
   useEffect(() => {
-    tvLink.canvas = canvas;
     tvLink.live = live;
-  }, [canvas, live]);
+  }, [live]);
+  useEffect(() => {
+    // the picture's u, v run straight across the glass in its own x, y (see glassGeometry)
+    tvLink.worldAt = (u, v, out) => {
+      out.set(TUBE.x0 + u * (TUBE.x1 - TUBE.x0), TUBE.y0 + v * (TUBE.y1 - TUBE.y0), TUBE.z);
+      return glass.current ? glass.current.localToWorld(out) : out;
+    };
+    const a = tvLink.worldAt(0, 0.5, new THREE.Vector3());
+    const b = tvLink.worldAt(1, 0.5, new THREE.Vector3());
+    tvLink.span = a.distanceTo(b);
+    return () => {
+      tvLink.worldAt = null;
+    };
+  }, []);
+  // leaving the TV leaves it at its usual distance for next time
+  useEffect(() => {
+    if (focus !== "tv") zoomTv(1);
+  }, [focus]);
+
+  // A finger on the glass. A tap is a click; a drag moves what it takes hold of (a window, an
+  // icon, the brush), scrolls the page it started on, or, leaning in, moves the view across the
+  // tube; two fingers lean in to the tube or back. The picture never leaves the tube.
+  const fingers = useRef(new Map<number, { x: number; y: number; at: THREE.Vector3 | null }>());
+  const press = useRef<null | { id: number; mode: "os" | "scroll" | "pan" | "none"; x: number; y: number; v: number }>(null);
+  const pinch = useRef<null | { gap: number; z: number }>(null);
+  const gapNow = () => {
+    const [a, b] = [...fingers.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const touchDown = (e: ThreeEvent<PointerEvent>) => {
+    const ne = e.nativeEvent;
+    (e.target as Element).setPointerCapture(e.pointerId);
+    fingers.current.set(ne.pointerId, { x: ne.clientX, y: ne.clientY, at: e.point.clone() });
+    if (fingers.current.size === 2) {
+      // a second finger makes it a pinch: whatever the first had hold of is let go
+      if (press.current?.mode === "os") tvPointerOut();
+      press.current = null;
+      const [a, b] = [...fingers.current.values()];
+      if (tvZoom.z <= 1.02 && a.at && b.at) tvZoom.point.copy(a.at).add(b.at).multiplyScalar(0.5);
+      pinch.current = { gap: gapNow(), z: tvZoom.z };
+      return;
+    }
+    if (fingers.current.size > 2 || press.current || !e.uv) return;
+    const lang = useLangStore.getState().lang;
+    tvPointer(e.uv.x, e.uv.y, "move", lang);
+    tvPointer(e.uv.x, e.uv.y, "down", lang);
+    const held = osHolding();
+    const leaning = tvZoom.z > 1.02;
+    let mode: "os" | "scroll" | "pan" | "none" = "none";
+    if (held === "marquee" && leaning) {
+      // leaning in, a drag over the bare desktop moves the view rather than drawing a box
+      tvPointerOut();
+      mode = "pan";
+    } else if (held) mode = "os";
+    else if (frontScrolls() && osOverFront(e.uv.x * TV_W, (1 - e.uv.y) * TV_H)) mode = "scroll";
+    else if (leaning) mode = "pan";
+    press.current = { id: ne.pointerId, mode, x: ne.clientX, y: ne.clientY, v: e.uv.y };
+  };
+  const right = useMemo(() => new THREE.Vector3(), []);
+  const up = useMemo(() => new THREE.Vector3(), []);
+  const touchMove = (e: ThreeEvent<PointerEvent>) => {
+    const ne = e.nativeEvent;
+    const f = fingers.current.get(ne.pointerId);
+    if (!f) return;
+    f.x = ne.clientX;
+    f.y = ne.clientY;
+    if (pinch.current && fingers.current.size >= 2) {
+      tvZoom.z = Math.min(3, Math.max(1, (pinch.current.z * gapNow()) / pinch.current.gap));
+      return;
+    }
+    const p = press.current;
+    if (!p || p.id !== ne.pointerId) return;
+    const dx = ne.clientX - p.x;
+    const dy = ne.clientY - p.y;
+    p.x = ne.clientX;
+    p.y = ne.clientY;
+    if (p.mode === "scroll" && e.uv) {
+      // the page follows the finger
+      tvWheel(((e.uv.y - p.v) * TV_H) / 0.6);
+      p.v = e.uv.y;
+    } else if (p.mode === "pan") {
+      // the view slides the other way to the finger, a screen pixel for a screen pixel
+      const cam = camera as THREE.PerspectiveCamera;
+      const perPx = (2 * cam.position.distanceTo(tvZoom.point) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / window.innerHeight;
+      right.setFromMatrixColumn(cam.matrixWorld, 0);
+      up.setFromMatrixColumn(cam.matrixWorld, 1);
+      tvZoom.point.addScaledVector(right, -dx * perPx).addScaledVector(up, dy * perPx);
+      // but not off the tube
+      const a = tvLink.worldAt?.(0, 0, new THREE.Vector3());
+      const b = tvLink.worldAt?.(1, 1, new THREE.Vector3());
+      if (a && b) tvZoom.point.set(THREE.MathUtils.clamp(tvZoom.point.x, Math.min(a.x, b.x), Math.max(a.x, b.x)), THREE.MathUtils.clamp(tvZoom.point.y, Math.min(a.y, b.y), Math.max(a.y, b.y)), tvZoom.point.z);
+    } else if (p.mode === "os" && e.uv) {
+      tvPointer(e.uv.x, e.uv.y, "move", useLangStore.getState().lang);
+    }
+  };
+  const touchUp = (e: ThreeEvent<PointerEvent>) => {
+    const ne = e.nativeEvent;
+    fingers.current.delete(ne.pointerId);
+    if (pinch.current) {
+      if (fingers.current.size < 2) pinch.current = null;
+      return;
+    }
+    const p = press.current;
+    if (!p || p.id !== ne.pointerId) return;
+    press.current = null;
+    if (e.uv && (p.mode === "os" || p.mode === "none")) tvPointer(e.uv.x, e.uv.y, "up", useLangStore.getState().lang);
+    // a finger leaves no pointer behind on the glass
+    tvPointerOut();
+  };
+  const touchCancel = (e: ThreeEvent<PointerEvent>) => {
+    fingers.current.delete(e.nativeEvent.pointerId);
+    if (fingers.current.size < 2) pinch.current = null;
+    press.current = null;
+    tvPointerOut();
+  };
+
   return (
     <>
       <TvGlow canvas={canvas} />
       <mesh
+        ref={glass}
         geometry={geometry}
         // Before the visitor is in, the glass carries the two ways in: with sound, or without.
         // The click stops here, so it does not go on to pick up whatever is behind it.
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           holdMove(e.nativeEvent.clientX, e.nativeEvent.clientY);
-          if (touch()) return;
+          if (touch()) {
+            if (live && e.pointerType === "touch") {
+              e.stopPropagation();
+              touchMove(e);
+            }
+            return;
+          }
           if (!booted && e.uv) {
             const answer = enterAnswer(e.uv.x, e.uv.y);
             enterPoint(answer);
@@ -337,18 +461,27 @@ export function TvScreen({ url }: { url: string }) {
           }
           if (!live) return;
           e.stopPropagation();
+          if (e.pointerType === "touch") return touchDown(e);
           holdStart("tv-screen", "tv_touch", e.nativeEvent.clientX, e.nativeEvent.clientY);
           if (tap("tv-screen", "tv_touch", e.nativeEvent.clientX, e.nativeEvent.clientY, () => {})) tvPointer(e.uv.x, e.uv.y, "down", lang);
         }}
         onPointerUp={(e: ThreeEvent<PointerEvent>) => {
           holdCancel();
+          if (live && e.pointerType === "touch") {
+            e.stopPropagation();
+            e.nativeEvent.stopPropagation();
+            return touchUp(e);
+          }
           if (!live || !e.uv) return;
           // handled here, on the glass, so the window's own listener does not also hide the pointer
           e.stopPropagation();
           e.nativeEvent.stopPropagation();
           tvPointer(e.uv.x, e.uv.y, "up", lang);
         }}
-        onPointerCancel={holdCancel}
+        onPointerCancel={(e: ThreeEvent<PointerEvent>) => {
+          holdCancel();
+          if (e.pointerType === "touch") touchCancel(e);
+        }}
         onWheel={(e: ThreeEvent<WheelEvent>) => {
           if (!live) return;
           e.stopPropagation();

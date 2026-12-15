@@ -10,6 +10,10 @@ function cssVar(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "sans-serif";
 }
 
+// Asked to load a font with no text, a browser may fetch every piece of a font split by
+// unicode-range (DotGothic16 comes in over a hundred); given Latin text, only what that needs.
+const SAMPLE = "Aa0";
+
 /** Resolves once the web fonts used for painted textures are loaded, so canvas text uses them. */
 export function useFonts(): Fonts | null {
   const [fonts, setFonts] = useState<Fonts | null>(null);
@@ -17,17 +21,17 @@ export function useFonts(): Fonts | null {
     const f: Fonts = { hand: cssVar("--font-hand"), screen: cssVar("--font-screen"), body: cssVar("--font-body"), display: cssVar("--font-display"), script: cssVar("--font-script"), marker: cssVar("--font-marker"), black: cssVar("--font-black"), serif: cssVar("--font-serif"), poster: cssVar("--font-poster") };
     let alive = true;
     Promise.all([
-      document.fonts.load(`700 32px ${f.hand}`),
-      document.fonts.load(`32px ${f.screen}`),
-      document.fonts.load(`700 32px ${f.body}`),
-      document.fonts.load(`800 32px ${f.display}`),
-      document.fonts.load(`400 32px ${f.script}`),
-      document.fonts.load(`400 32px ${f.marker}`),
-      document.fonts.load(`700 32px ${f.black}`),
-      document.fonts.load(`500 32px ${f.serif}`),
-      document.fonts.load(`700 32px ${f.serif}`),
-      document.fonts.load(`900 32px ${f.poster}`),
-      document.fonts.load(`500 32px ${f.poster}`),
+      document.fonts.load(`700 32px ${f.hand}`, SAMPLE),
+      document.fonts.load(`32px ${f.screen}`, SAMPLE),
+      document.fonts.load(`700 32px ${f.body}`, SAMPLE),
+      document.fonts.load(`800 32px ${f.display}`, SAMPLE),
+      document.fonts.load(`400 32px ${f.script}`, SAMPLE),
+      document.fonts.load(`400 32px ${f.marker}`, SAMPLE),
+      document.fonts.load(`700 32px ${f.black}`, SAMPLE),
+      document.fonts.load(`500 32px ${f.serif}`, SAMPLE),
+      document.fonts.load(`700 32px ${f.serif}`, SAMPLE),
+      document.fonts.load(`900 32px ${f.poster}`, SAMPLE),
+      document.fonts.load(`500 32px ${f.poster}`, SAMPLE),
     ])
       .catch(() => {})
       .then(() => alive && setFonts(f));

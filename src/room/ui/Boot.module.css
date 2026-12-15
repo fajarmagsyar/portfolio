@@ -98,6 +98,15 @@
   text-transform: uppercase;
   color: #fff;
 }
+/* the number after the word: figures of one width, in a box of one width, so the word does not
+   shift as it counts up */
+.pct {
+  display: inline-block;
+  min-width: 4.6em;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.62);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .shape:not([data-state="dark"]) .glimmer {

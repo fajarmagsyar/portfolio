@@ -29,6 +29,7 @@ import { receiptRange } from "./receipt";
 import { Posters } from "./objects/Posters";
 import { Coffee, Haze, LampGlow } from "./objects/Cozy";
 import { typingFront } from "./tv/os";
+import { tvLink, tvZoom } from "./tv/program";
 import { Pamphlet } from "./objects/Pamphlet";
 import { SillDecor } from "./objects/Sill";
 import { Canonet } from "./objects/Canonet";
@@ -247,13 +248,19 @@ function CameraRig() {
     // enough to see; a tall phone must not end up looking at the room from across the street
     let pull = playing ? 1 : clamp(1.75 / aspect, 1, finger ? 2.05 : 2.6);
     // ...unless the subject is wider than that leaves room for: then back far enough for all of it to fit across
-    const span = playing || peeking ? 0 : focus === null ? (booted ? HOME_SPAN : 0) : zoomed === null && !frameZoom ? (FOCUS_SPAN[focus] ?? 0) : 0;
+    const span = playing || peeking ? 0 : focus === null ? (booted ? HOME_SPAN : 0) : focus === "tv" ? tvLink.span * 1.04 : zoomed === null && !frameZoom ? (FOCUS_SPAN[focus] ?? 0) : 0;
     if (span > 0) {
       const halfWide = Math.tan(THREE.MathUtils.degToRad((focus ? FOCUS_FOV : HOME_FOV) / 2)) * aspect;
       const base = tmpPos.distanceTo(tmpLook);
       pull = Math.max(pull, span / 2 / halfWide / 0.94 / base);
     }
     tmpPos.sub(tmpLook).multiplyScalar(pull);
+    // leaning in to the tube on a touch screen: closer, and square on to the part being read
+    const leaning = focus === "tv" && tvZoom.z > 1.001;
+    if (leaning) {
+      tmpPos.multiplyScalar(1 / tvZoom.z);
+      tmpLook.copy(tvZoom.point);
+    }
     // the visitor's own turn and zoom, about the point being looked at
     const h = hand.current;
     const kh = 1 - Math.exp(-dt * 14);
@@ -278,7 +285,7 @@ function CameraRig() {
     }
     // stay inside the room
     tmpPos.set(clamp(tmpPos.x, -2.9, 2.9), clamp(tmpPos.y, 0.25, 2.6), Math.max(tmpPos.z, WALL_Z + 0.2));
-    const manual = peeking || orbit.dragging || Math.abs(orbit.yaw) + Math.abs(orbit.pitch) + Math.abs(orbit.zoom - 1) > 0.002;
+    const manual = peeking || leaning || orbit.dragging || Math.abs(orbit.yaw) + Math.abs(orbit.pitch) + Math.abs(orbit.zoom - 1) > 0.002;
     // seated at the desk, the mouse turns the head a little: enough to find the guitar and the wall
 
     const fov = peeking ? FINDER_FOV : focus ? FOCUS_FOV : HOME_FOV;

@@ -1081,63 +1081,30 @@ button.pill:hover,
   color: #000;
 }
 
-/* ---------- the computer on a touch screen ----------
-   The tube's picture laid flat over the room, as wide as the screen allows, with the keys
-   the programs need beneath it (beside it, on a phone held sideways). */
-.tvTouch {
+/* ---------- the computer's keys on a touch screen ----------
+   The picture stays on the tube; these float over the room under it (beside it, on a phone
+   held sideways), only the buttons taking the finger. */
+.tvKeys {
   position: absolute;
-  inset: calc(max(14px, env(safe-area-inset-top)) + 54px) 0 calc(max(14px, env(safe-area-inset-bottom)) + 62px);
+  left: 12px;
+  right: 12px;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 0 12px;
-  background: rgba(12, 9, 7, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  pointer-events: auto;
-  z-index: 25;
-  animation: tvTouchIn 0.45s ease-out both;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 31;
+  animation: tvKeysIn 0.4s ease-out both;
 }
-@keyframes tvTouchIn {
+@keyframes tvKeysIn {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(8px);
   }
 }
-.tvTouchFrame {
-  position: relative;
-  width: min(100%, calc((100dvh - 330px) * 4 / 3));
-  min-width: min(100%, 300px);
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid var(--hair);
-  background: #000;
-  box-shadow:
-    0 0 0 6px rgba(22, 18, 15, 0.9),
-    0 18px 50px rgba(0, 0, 0, 0.6),
-    0 0 60px rgba(64, 170, 200, 0.18);
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.tvTouchScreen {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-.tvKeys {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
+.tvKeys > * {
   pointer-events: auto;
-  touch-action: manipulation;
 }
 .tvKeyRow {
   display: flex;
@@ -1146,8 +1113,10 @@ button.pill:hover,
   gap: 8px;
 }
 .hud .tvKeys .padKey {
-  min-width: 64px;
+  min-width: 56px;
+  min-height: 48px;
   padding: 4px 14px;
+  touch-action: manipulation;
 }
 .tvKeys .padKeys {
   grid-template-columns: repeat(3, 60px);
@@ -1164,13 +1133,17 @@ button.pill:hover,
 }
 .tvHint {
   margin: 0;
-  max-width: 34ch;
-  font-size: 12px;
+  max-width: 36ch;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: var(--glass);
+  font-size: 11px;
   line-height: 1.45;
   letter-spacing: 0.06em;
   text-align: center;
   color: var(--ui-dim);
   text-shadow: var(--shade);
+  pointer-events: none !important;
 }
 /* the field the phone's keyboard types into: there, focusable, but not seen.
    16px, or iOS zooms the page when it takes the focus */
@@ -1184,19 +1157,24 @@ button.pill:hover,
   font-size: 16px;
   border: 0;
   padding: 0;
-  pointer-events: none;
+  pointer-events: none !important;
 }
+/* a phone on its side: the tube fills the height, so the keys stand in a column at its right */
 @media (orientation: landscape) and (max-height: 560px) {
-  .tvTouch {
-    flex-direction: row;
-    inset: calc(max(10px, env(safe-area-inset-top)) + 50px) max(12px, env(safe-area-inset-right)) calc(max(10px, env(safe-area-inset-bottom)) + 58px) max(12px, env(safe-area-inset-left));
-    padding: 0;
+  .tvKeys {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 60px);
+    justify-content: center;
+    align-items: flex-end;
   }
-  .tvTouchFrame {
-    width: auto;
-    min-width: 0;
-    height: 100%;
-    max-height: 100%;
+  .tvKeys .tvKeyRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tvHint {
+    display: none;
   }
 }
 

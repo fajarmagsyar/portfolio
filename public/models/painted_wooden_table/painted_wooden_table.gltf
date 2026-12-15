@@ -1,38 +1,189 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v4.0.44",
+    "generator": "glTF-Transform v4.5.1",
     "version": "2.0"
   },
-  "scene": 0,
-  "scenes": [
+  "accessors": [
     {
-      "name": "Scene",
-      "nodes": [
-        0
-      ]
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 1800,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 686,
+      "max": [
+        32767,
+        13057,
+        15485
+      ],
+      "min": [
+        -32767,
+        -13057,
+        -15485
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 686,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 686,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 3
     }
   ],
-  "nodes": [
+  "bufferViews": [
     {
-      "mesh": 0,
-      "name": "painted_wooden_table"
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 3600,
+      "target": 34963,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 0,
+          "byteLength": 629,
+          "mode": "TRIANGLES",
+          "byteStride": 2,
+          "count": 1800
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 3600,
+      "byteLength": 5488,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 632,
+          "byteLength": 2919,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 686
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 9088,
+      "byteLength": 5488,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 3552,
+          "byteLength": 1842,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 686
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 14576,
+      "byteLength": 2744,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 5396,
+          "byteLength": 2319,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 686
+        }
+      }
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "painted_wooden_table_nor_gl",
+      "mimeType": "image/jpeg",
+      "uri": "textures/painted_wooden_table_nor_gl_1k.jpg"
+    },
+    {
+      "name": "painted_wooden_table_diff",
+      "mimeType": "image/jpeg",
+      "uri": "textures/painted_wooden_table_diff_1k.jpg"
+    },
+    {
+      "name": "painted_wooden_table_rough",
+      "mimeType": "image/jpeg",
+      "uri": "textures/painted_wooden_table_arm_1k.jpg"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "painted_wooden_table.bin",
+      "byteLength": 7716
+    },
+    {
+      "byteLength": 17320,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "fallback": true
+        }
+      }
     }
   ],
   "materials": [
     {
-      "doubleSided": true,
       "name": "painted_wooden_table",
-      "normalTexture": {
-        "index": 0
-      },
+      "doubleSided": true,
       "pbrMetallicRoughness": {
-        "baseColorTexture": {
-          "index": 1
-        },
         "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        },
         "metallicRoughnessTexture": {
           "index": 2
         }
+      },
+      "normalTexture": {
+        "index": 1
       }
     }
   ],
@@ -42,119 +193,48 @@
       "primitives": [
         {
           "attributes": {
-            "POSITION": 0,
-            "NORMAL": 1,
-            "TEXCOORD_0": 2
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3
           },
-          "indices": 3,
-          "material": 0
+          "mode": 4,
+          "material": 0,
+          "indices": 0
         }
       ]
     }
   ],
-  "textures": [
+  "nodes": [
     {
-      "sampler": 0,
-      "source": 0
-    },
-    {
-      "sampler": 0,
-      "source": 1
-    },
-    {
-      "sampler": 0,
-      "source": 2
-    }
-  ],
-  "images": [
-    {
-      "mimeType": "image/jpeg",
-      "name": "painted_wooden_table_nor_gl",
-      "uri": "textures/painted_wooden_table_nor_gl_1k.jpg"
-    },
-    {
-      "mimeType": "image/jpeg",
-      "name": "painted_wooden_table_diff",
-      "uri": "textures/painted_wooden_table_diff_1k.jpg"
-    },
-    {
-      "mimeType": "image/jpeg",
-      "name": "painted_wooden_table_rough",
-      "uri": "textures/painted_wooden_table_arm_1k.jpg"
-    }
-  ],
-  "accessors": [
-    {
-      "bufferView": 0,
-      "componentType": 5126,
-      "count": 686,
-      "max": [
-        1.20228111743927,
-        0.9581443071365356,
-        0.565796434879303
+      "name": "painted_wooden_table",
+      "translation": [
+        -0.0005207657814025879,
+        0.47882574796676636,
+        -0.0026955604553222656
       ],
-      "min": [
-        -1.2033226490020752,
-        -0.0004928112030029297,
-        -0.5711875557899475
+      "scale": [
+        1.2028018832206726,
+        1.2028018832206726,
+        1.2028018832206726
       ],
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 1,
-      "componentType": 5126,
-      "count": 686,
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 2,
-      "componentType": 5126,
-      "count": 686,
-      "type": "VEC2"
-    },
-    {
-      "bufferView": 3,
-      "componentType": 5123,
-      "count": 1800,
-      "type": "SCALAR"
+      "mesh": 0
     }
   ],
-  "bufferViews": [
+  "scenes": [
     {
-      "buffer": 0,
-      "byteLength": 8232,
-      "byteOffset": 0,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 8232,
-      "byteOffset": 8232,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 5488,
-      "byteOffset": 16464,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 3600,
-      "byteOffset": 21952,
-      "target": 34963
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
     }
   ],
-  "samplers": [
-    {
-      "magFilter": 9729,
-      "minFilter": 9987
-    }
+  "scene": 0,
+  "extensionsUsed": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
   ],
-  "buffers": [
-    {
-      "byteLength": 25552,
-      "uri": "painted_wooden_table.bin"
-    }
+  "extensionsRequired": [
+    "EXT_meshopt_compression",
+    "KHR_mesh_quantization"
   ]
 }
