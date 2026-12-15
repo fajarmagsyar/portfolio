@@ -51,7 +51,7 @@ const id = {
   skip: "Tekan tombol apa saja untuk lewati",
   lang_tip: "Ganti bahasa",
   hint_look: "Klik benda untuk melihatnya · seret untuk memutar · gulir untuk zoom",
-  hint_look_touch: "Ketuk sekali untuk melihat keterangan, ketuk lagi untuk membuka · seret untuk memutar · cubit untuk zoom",
+  hint_look_touch: "Ketuk benda untuk melihatnya · tahan untuk namanya · seret untuk memutar",
   enter: "PILIH DI LAYAR TV: SUARA NYALA ATAU MATI",
   sound: "Suara",
   sound_ask: "Nyalakan Suara?",
@@ -66,7 +66,7 @@ const id = {
   tip_photo: "Klik untuk melihat lebih dekat",
   tip_page: "Klik atau seret untuk membalik halaman",
   tip_turn: "Seret untuk memutar",
-  tip_finger: "Klik untuk mengubah kunci",
+  tip_finger: "Ganti kunci",
   tip_strum: "Seret melintasi senar untuk menggenjreng",
   // room objects
   obj_tv: "Komputer",
@@ -155,6 +155,14 @@ const id = {
   walk: "Jalan",
   shutter: "Potret",
   finder_touch: "Ketuk lagi untuk memotret · seret untuk melihat",
+  // the computer's controls on a touch screen
+  tv_keyboard: "Papan ketik",
+  tv_start: "Mulai",
+  tv_fire: "Tembak",
+  tv_flag: "Bendera",
+  tv_zoom: "Perbesar layar",
+  tv_pad_hint: "Ketuk untuk klik · seret untuk memindah · cubit untuk memperbesar",
+  guitar_chord_hint_touch: "Ketuk leher gitar untuk mengubah kunci · ketuk dua kali di sini untuk mengembalikan",
 };
 
 const en: typeof id = {
@@ -207,7 +215,7 @@ const en: typeof id = {
   skip: "Press any key to skip",
   lang_tip: "Change language",
   hint_look: "Click things to look at them · drag to look around · scroll to zoom",
-  hint_look_touch: "Tap once for a description, again to open · drag to look around · pinch to zoom",
+  hint_look_touch: "Tap things to look closer · hold for a name · drag to look around",
   enter: "CHOOSE ON THE TV SCREEN: SOUND ON OR OFF",
   sound: "Sound",
   sound_ask: "Turn sound on?",
@@ -222,7 +230,7 @@ const en: typeof id = {
   tip_photo: "Click to look closer",
   tip_page: "Click or drag to turn the page",
   tip_turn: "Drag to turn it",
-  tip_finger: "Click to change the chord",
+  tip_finger: "Change the chord",
   tip_strum: "Drag across the strings to strum",
   obj_tv: "Computer",
   obj_tapes: "Tapes — work history",
@@ -306,6 +314,13 @@ const en: typeof id = {
   walk: "Walk",
   shutter: "Shutter",
   finder_touch: "Tap again to shoot · drag to look around",
+  tv_keyboard: "Keyboard",
+  tv_start: "Start",
+  tv_fire: "Fire",
+  tv_flag: "Flag",
+  tv_zoom: "Zoom the screen",
+  tv_pad_hint: "Tap to click · drag to move · pinch to zoom",
+  guitar_chord_hint_touch: "Tap the neck to change the chord · double-tap here to reset it",
 };
 
 export type StringKey = keyof typeof id;

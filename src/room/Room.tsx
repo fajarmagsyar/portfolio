@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useStore, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { Bloom, DepthOfField, EffectComposer, Noise, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Bloom, DepthOfField, EffectComposer, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { type DepthOfFieldEffect, Effect, SMAAPreset, ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import { CD_OPEN_VIEW, ENTER_VIEW, LAMP_LIGHT_OFFSET, STANDING_LAMP_LIGHT, TYPING_VIEW, FINDER_FOV, FOCUS_FOV, HOME_FOV, HOME_VIEW, POS, VIEWS, WALL_Z } from "./layout";
@@ -59,6 +59,14 @@ const LOW_POWER = typeof window !== "undefined" && (matchMedia("(pointer: coarse
 
 /** Close-ups where a drag turns the thing itself and the camera stays put. */
 const turnsObject = (focus: FocusId | null) => focus === "canonet" || focus === "saturn" || focus === "cards" || focus === "receipt";
+
+/**
+ * How wide (metres) the subject of a close-up is, where it is wider than the usual pull-back
+ * leaves room for on a narrow screen: the camera backs off until all of it fits across.
+ */
+const FOCUS_SPAN: Partial<Record<FocusId, number>> = { album: 0.44, frames: 0.6 };
+/** The wide view on a narrow screen keeps the desk from the lamp to the CDs across it. */
+const HOME_SPAN = 1.2;
 
 /** How far the view may be turned and zoomed by hand, depending on what is being looked at. */
 function reach(focus: FocusId | null): OrbitLimits | null {
@@ -212,6 +220,7 @@ function CameraRig() {
   const look = useRef(new THREE.Vector3(...HOME_VIEW.look));
   const first = useRef(true);
   const shift = useRef(0);
+  const shiftY = useRef(0);
   const size = useThree((s) => s.size);
   const hand = useRef({ yaw: 0, pitch: 0, zoom: 1 });
   const move = useRef({ key: "", t: 0, dur: 1, ease: easeOutQuart, pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(), fov: 47 });
@@ -236,7 +245,14 @@ function CameraRig() {
     tmpUp.set(...(playing ? playing.up : LEVEL));
     // on narrow screens step back so the whole desk stays in frame, but keep the subject close
     // enough to see; a tall phone must not end up looking at the room from across the street
-    const pull = playing ? 1 : clamp(1.75 / aspect, 1, finger ? 2.05 : 2.6);
+    let pull = playing ? 1 : clamp(1.75 / aspect, 1, finger ? 2.05 : 2.6);
+    // ...unless the subject is wider than that leaves room for: then back far enough for all of it to fit across
+    const span = playing || peeking ? 0 : focus === null ? (booted ? HOME_SPAN : 0) : zoomed === null && !frameZoom ? (FOCUS_SPAN[focus] ?? 0) : 0;
+    if (span > 0) {
+      const halfWide = Math.tan(THREE.MathUtils.degToRad((focus ? FOCUS_FOV : HOME_FOV) / 2)) * aspect;
+      const base = tmpPos.distanceTo(tmpLook);
+      pull = Math.max(pull, span / 2 / halfWide / 0.94 / base);
+    }
     tmpPos.sub(tmpLook).multiplyScalar(pull);
     // the visitor's own turn and zoom, about the point being looked at
     const h = hand.current;
@@ -321,7 +337,12 @@ function CameraRig() {
     // nor for the Discman, the planet lamp, the guitar, the sticky notes, the card pack or the Bauhaus print, which have no panel: their controls are in the room
     const goal = inlay ? 0.14 : focus && focus !== "tv" && focus !== "tapes" && focus !== "cd" && focus !== "cds" && focus !== "saturn" && focus !== "guitar" && focus !== "cards" && focus !== "dice" && focus !== "receipt" && focus !== "clock" && focus !== "album" && focus !== "canonet" && focus !== "portrait" && focus !== "frames" && focus !== "notes" && focus !== "bauhaus" && zoomed === null ? 0.19 : 0;
     shift.current += (goal - shift.current) * (1 - Math.exp(-dt * 3.2));
-    if (Math.abs(shift.current) > 0.0005) camera.setViewOffset(size.width, size.height, shift.current * size.width, 0, size.width, size.height);
+    // On a tall screen the wide view has more height than the desk needs. Like a shift lens, the
+    // frame slides up instead of tilting, so the desk sits low, near the thumb, under the rainy
+    // window rather than above an empty floor.
+    const lift = booted && focus === null && !peeking && aspect < 0.9 ? -clamp((0.9 - aspect) * 0.2, 0, 0.085) : 0;
+    shiftY.current += (lift - shiftY.current) * (1 - Math.exp(-dt * 3.2));
+    if (Math.abs(shift.current) > 0.0005 || Math.abs(shiftY.current) > 0.0005) camera.setViewOffset(size.width, size.height, shift.current * size.width, shiftY.current * size.height, size.width, size.height);
     else camera.clearViewOffset();
   });
   return null;
@@ -484,6 +505,41 @@ function SoftFocus() {
   return <primitive object={effect} />;
 }
 
+// Film grain: signed, per-pixel and moving every frame, so it reads as grain on the image
+// rather than a lightening veil. Strongest in the mid-tones and shadows, as on film, gentler in
+// the highlights, and only a trace in true black so the blacks stay black.
+const grainFrag = /* glsl */ `
+  uniform float amount;
+  float grainHash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+  void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+    vec2 p = gl_FragCoord.xy + fract(time * vec2(12.9898, 78.233)) * 1000.0;
+    // two samples summed: a softer, more film-like spread than flat white noise
+    float n = (grainHash(p) + grainHash(p + 17.31)) - 1.0;
+    vec3 c = inputColor.rgb;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float w = mix(0.25, 1.0, smoothstep(0.0, 0.12, l)) * (1.0 - 0.55 * smoothstep(0.45, 1.0, l));
+    c += n * amount * w;
+    outputColor = vec4(max(c, 0.0), inputColor.a);
+  }
+`;
+
+function FilmGrain({ amount = 0.07 }: { amount?: number }) {
+  const effect = useMemo(
+    () => new Effect("FilmGrain", grainFrag, { uniforms: new Map([["amount", new THREE.Uniform(amount)]]) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  useEffect(() => {
+    effect.uniforms.get("amount")!.value = amount;
+  }, [effect, amount]);
+  useEffect(() => () => effect.dispose(), [effect]);
+  return <primitive object={effect} />;
+}
+
 /** Swaps pixel ratio imperatively to avoid the black frame caused by changing the Canvas dpr prop. */
 function DprManager() {
   const gl = useThree((s) => s.gl);
@@ -597,8 +653,9 @@ export default function Room({ onReady }: { onReady?: () => void }) {
           {flags.grade && <Grade />}
           {flags.soft && <SoftFocus />}
           {!LOW_POWER && <SMAA preset={SMAAPreset.ULTRA} />}
+          {/* after SMAA, so the grain is not smoothed away; before the vignette, so it darkens with the corners */}
+          {flags.noise && <FilmGrain amount={LOW_POWER ? 0.055 : 0.07} />}
           {flags.vignette && <Vignette offset={0.2} darkness={0.85} />}
-          {!LOW_POWER && flags.noise && <Noise opacity={0.025} />}
         </EffectComposer>
       )}
       <Shutter />

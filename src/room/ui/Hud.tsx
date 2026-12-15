@@ -14,6 +14,7 @@ import { holdCancel, holdMove, holdStart, tap, tapClick } from "../touch";
 import { tvBack } from "../tv/program";
 import { SidePanel } from "./Panels";
 import { TvOverlay } from "./TvOverlay";
+import { TvTouch } from "./TvTouch";
 import s from "./ui.module.css";
 
 /** Name tag that follows the cursor, or flashes by the finger on a tap. */
@@ -125,6 +126,7 @@ function MainNav() {
   const frameZoom = useRoom((r) => r.frameZoom);
   const setFocus = useRoom((r) => r.setFocus);
   const setFrameZoom = useRoom((r) => r.setFrameZoom);
+  const input = useRoom((r) => r.input);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -162,6 +164,20 @@ function MainNav() {
             </button>
           </li>
         ))}
+        {/* on a touch screen the way out to the Lite page lives here, not in the corner where a thumb lands */}
+        {input === "touch" && (
+          <li>
+            <button
+              className={`${s.navItem} ${s.navLite}`}
+              onClick={() => {
+                setOpen(false);
+                useRoom.getState().setConfirmLite(true);
+              }}
+            >
+              {t("lite_version")}
+            </button>
+          </li>
+        )}
       </ul>
     </nav>
   );
@@ -206,6 +222,8 @@ function ChordWheel() {
   const slot = useRoom((r) => r.slot);
   const setSlot = useRoom((r) => r.setSlot);
   const resetChord = useRoom((r) => r.resetChord);
+  const input = useRoom((r) => r.input);
+  const lastTap = useRef({ i: -1, at: 0 });
   if (mode !== "rhythm") return null;
   const n = chords.length;
   const R = 100;
@@ -231,7 +249,17 @@ function ChordWheel() {
               data-on={slot === i}
               onPointerDown={(e) => {
                 holdStart(`chord-${i}`, "tip_finger", e.clientX, e.clientY);
-                tap(`chord-${i}`, "tip_finger", e.clientX, e.clientY, () => setSlot(i));
+                tap(`chord-${i}`, "tip_finger", e.clientX, e.clientY, () => {
+                  // on a touch screen a second tap close behind the first is the double-click: back to the chord's own shape
+                  const now = performance.now();
+                  if (input === "touch" && lastTap.current.i === i && now - lastTap.current.at < 380) {
+                    lastTap.current.i = -1;
+                    resetChord(i);
+                    return;
+                  }
+                  lastTap.current = { i, at: now };
+                  setSlot(i);
+                });
               }}
               onPointerMove={(e) => holdMove(e.clientX, e.clientY)}
               onPointerUp={holdCancel}
@@ -245,9 +273,12 @@ function ChordWheel() {
               <text x={x} y={y + 6} textAnchor="middle" data-long={name.length > 4}>
                 {name}
               </text>
-              <text className={s.wedgeKey} x={kx} y={ky + 3} textAnchor="middle">
-                {i + 1}
-              </text>
+              {/* the number keys that pick each chord; a phone has none */}
+              {input === "mouse" && (
+                <text className={s.wedgeKey} x={kx} y={ky + 3} textAnchor="middle">
+                  {i + 1}
+                </text>
+              )}
             </g>
           );
         })}
@@ -255,7 +286,7 @@ function ChordWheel() {
           {names[slot]}
         </text>
       </svg>
-      <p className={s.wheelHint}>{t("guitar_chord_hint")}</p>
+      <p className={s.wheelHint}>{t(input === "touch" ? "guitar_chord_hint_touch" : "guitar_chord_hint")}</p>
     </div>
   );
 }
@@ -435,6 +466,39 @@ function LiteConfirm() {
   );
 }
 
+const HINT_SEEN = "room-hint-seen";
+
+/**
+ * A first visit says how the room works, a moment after the visitor is in, and stops saying
+ * it once they have opened something. Each kind of input gets its own words.
+ */
+function LookHint() {
+  const t = useT();
+  const focus = useRoom((r) => r.focus);
+  const input = useRoom((r) => r.input);
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem(HINT_SEEN) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (focus === null || seen) return;
+    try {
+      localStorage.setItem(HINT_SEEN, "1");
+    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSeen(true);
+  }, [focus, seen]);
+  if (seen || focus !== null) return null;
+  return (
+    <p className={s.lookHint} role="status">
+      {t(input === "touch" ? "hint_look_touch" : "hint_look")}
+    </p>
+  );
+}
+
 /** Everything drawn over the 3D room. Before the visitor has entered, that is only the name. */
 export function Hud() {
   const t = useT();
@@ -477,8 +541,10 @@ export function Hud() {
 
       <HoverLabel />
       <LiteConfirm />
+      {booted && !finder && <LookHint />}
 
       {focus === "tv" && <TvOverlay />}
+      {focus === "tv" && booted && input === "touch" && <TvTouch />}
       {focus === "guitar" && <ChordWheel />}
       {focus === "canonet" && finder && <Viewfinder />}
       {focus && focus !== "tv" && focus !== "tapes" && focus !== "cd" && focus !== "cds" && focus !== "saturn" && focus !== "guitar" && focus !== "cards" && focus !== "dice" && focus !== "receipt" && focus !== "clock" && focus !== "album" && focus !== "canonet" && focus !== "portrait" && focus !== "frames" && focus !== "notes" && focus !== "bauhaus" && !zoomed && <SidePanel key={focus} focus={focus} />}
@@ -508,7 +574,7 @@ export function Hud() {
           {booted && <SoundPill />}
           <LangPill />
           {/* while the guitar is being played the corner belongs to its two switches */}
-          {focus !== "guitar" && (
+          {focus !== "guitar" && input !== "touch" && (
             <button className={`${s.pill} ${s.litePill}`} data-away={focus !== null} title={t("lite_tip")} onClick={() => useRoom.getState().setConfirmLite(true)}>
               <svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2">
                 <rect x="1.6" y="0.6" width="8.8" height="10.8" rx="1" />

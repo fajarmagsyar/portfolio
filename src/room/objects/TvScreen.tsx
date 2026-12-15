@@ -14,7 +14,7 @@ import { useLang, useLangStore } from "@/state/lang";
 import { useRoom } from "../store";
 import { holdCancel, holdMove, holdStart, tap, touch } from "../touch";
 import { useFonts } from "../textures";
-import { BOOT_TIME, drawTv, tvKey, tvPointer, tvPointerOut, tvShow, tvWheel, TV_H, TV_W, type TvMode } from "../tv/program";
+import { BOOT_TIME, drawTv, tvKey, tvLink, tvPointer, tvPointerOut, tvShow, tvWheel, TV_H, TV_W, type TvMode } from "../tv/program";
 
 // The picture area of Television_01, in the model's own space: the opening in the bezel.
 // The glass behind it is a bulged 10 x 10 grid; the picture is drawn on those very faces.
@@ -287,6 +287,10 @@ export function TvScreen({ url }: { url: string }) {
   });
 
   const live = focus === "tv" && phase === "on";
+  useEffect(() => {
+    tvLink.canvas = canvas;
+    tvLink.live = live;
+  }, [canvas, live]);
   return (
     <>
       <TvGlow canvas={canvas} />

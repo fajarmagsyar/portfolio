@@ -1265,5 +1265,29 @@ export function osText(lang: Lang): string {
   return `DawnOS 3.1. ${programs}.${open.length ? ` ${open.join(", ")}.` : ""}`;
 }
 
+/** The program in the front window, or null on the bare desktop: the touch controls follow it. */
+export const frontApp = (): App | null => top()?.app ?? null;
+
+/** What a press has taken hold of (a window, an icon, a program's canvas, a selection box), if anything. */
+export const osHolding = () => os.drag?.kind ?? null;
+
+/** Whether a point on the picture is over the front window. */
+export const osOverFront = (x: number, y: number) => {
+  const w = top();
+  return !!w && inside(rectOf(w), x, y);
+};
+
+/** The front window's place on the picture, in picture pixels: what a zoom goes in to. */
+export const frontRect = (): Rect | null => {
+  const w = top();
+  return w ? { ...rectOf(w) } : null;
+};
+
+/** Whether the front window is one that scrolls (a document). */
+export const frontScrolls = () => {
+  const w = top();
+  return !!w && (w.app === "about" || w.app === "work") && w.maxScroll > 0;
+};
+
 /** Whether the typing test is the front window: the camera draws back to show the keyboard. */
 export const typingFront = () => top()?.app === "typing";

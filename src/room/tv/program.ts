@@ -264,6 +264,12 @@ export function tvPointer(u: number, v: number, kind: "move" | "down" | "up", la
 }
 
 export const tvPointerOut = osPointerOut;
+
+/**
+ * The picture the tube shows, shared so a touch screen can show the same picture flat and
+ * full size (ui/TvTouch.tsx). `live` is true once the machine has started and is in use.
+ */
+export const tvLink: { canvas: HTMLCanvasElement | null; live: boolean } = { canvas: null, live: false };
 export const tvWheel = osWheel;
 
 /** Plain-text version of what the tube shows, for screen readers. */
