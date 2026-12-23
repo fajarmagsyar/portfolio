@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Caveat, Jost, Permanent_Marker, Cedarville_Cursive, DotGothic16, EB_Garamond, UnifrakturCook } from "next/font/google";
 import localFont from "next/font/local";
 import { BASE_PATH } from "@/asset";
+import { links, profile } from "@/content/data";
+import { SITE_URL } from "@/site";
 import "./globals.css";
 
 // Zen Kaku Gothic New, cut down to Latin text, punctuation and a few symbols (fonts/, made with
@@ -69,13 +71,11 @@ const serif = EB_Garamond({
   subsets: ["latin"],
 });
 
-// Where the site is published (GitHub Pages, under the base path). Link previews need full URLs.
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fajarmagsyar.github.io";
 const TITLE = "Fajar Magsyar — Software Engineer";
 const DESCRIPTION = "Portofolio Fajar Magsyar, full stack programmer di Surabaya. Sebuah kamar 3D berisi TV tabung, kaset, CD, dan gitar.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(`${SITE}${BASE_PATH}/`),
+  metadataBase: new URL(`${SITE_URL}/`),
   title: TITLE,
   description: DESCRIPTION,
   // the picture a shared link shows: the room at night, from the chair
@@ -107,13 +107,32 @@ export const viewport: Viewport = {
 // markup so it does not flash before the room mounts. Mirrors canRunRoom() in Home.tsx.
 const preflight = `(function(){try{var p=new URLSearchParams(location.search);var r=p.get('room');var f=r==='1';var ok=r!=='0'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!!document.createElement('canvas').getContext('webgl2');if((location.pathname==='/'||location.pathname==='${BASE_PATH}'||location.pathname==='${BASE_PATH}/')&&(f||ok))document.documentElement.classList.add('will-room');}catch(e){}try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();`;
 
+// Who the site is about, for search engines (schema.org): it can let a search for the name show
+// the role and the profiles beside the result. Every fact here is already on the page.
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  jobTitle: profile.role,
+  description: profile.intro.en,
+  url: `${SITE_URL}/`,
+  image: `${SITE_URL}/og.jpg`,
+  email: `mailto:${links.email}`,
+  address: { "@type": "PostalAddress", addressLocality: "Surabaya", addressCountry: "ID" },
+  sameAs: [links.github.url, links.linkedin.url],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${body.variable} ${screen.variable} ${hand.variable} ${display.variable} ${poster.variable} ${script.variable} ${marker.variable} ${black.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: preflight }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* "<" escaped so nothing in the data can close the script early */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }} />
+        {children}
+      </body>
     </html>
   );
 }

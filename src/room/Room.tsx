@@ -11,6 +11,7 @@ import { glideOrbit, orbit, resetOrbit, type OrbitLimits } from "./orbit";
 import { useRoom, type FocusId } from "./store";
 import { DEBUG_PERF, usePerf } from "./perf";
 import { FrameLimiter } from "./FrameLimiter";
+import { AutoQuality } from "./AutoQuality";
 import { shadowLive } from "./shadowLive";
 import { held } from "./held";
 import { PerfApply, PerfProbe } from "./PerfProbe";
@@ -334,7 +335,6 @@ function CameraRig() {
       }
     }
     camera.lookAt(look.current);
-    (window as unknown as { __cam?: unknown }).__cam = camera; // TEMP-PROBE
     focusPoint.copy(look.current);
 
     // with a cassette's inlay open on the right of a wide screen, the picture slides left so the cassette and
@@ -552,9 +552,12 @@ function DprManager() {
   const gl = useThree((s) => s.gl);
   const focus = useRoom((s) => s.focus);
   useFrame(() => {
-    if (LOW_POWER) return;
-    const isWide = focus === null;
-    const target = isWide ? WIDE_SCALE : Math.min(window.devicePixelRatio, 1.75);
+    const { resScale, flags } = usePerf.getState();
+    // a slow device draws fewer pixels (AutoQuality.tsx); the debug panel's "75%" does the same
+    const scale = flags.lowres ? Math.min(resScale, 0.75) : resScale;
+    if (LOW_POWER && scale === 1) return; // phones keep the Canvas's own [1, 1.5]
+    const base = LOW_POWER ? Math.min(window.devicePixelRatio, 1.5) : focus === null ? WIDE_SCALE : Math.min(window.devicePixelRatio, 1.75);
+    const target = Math.max(0.5, Math.round(base * scale * 100) / 100);
     if (gl.getPixelRatio() !== target) gl.setPixelRatio(target);
   });
   return null;
@@ -603,7 +606,8 @@ export default function Room({ onReady }: { onReady?: () => void }) {
     <Canvas
       flat
       shadows={LOW_POWER ? false : "soft"}
-      dpr={flags.lowres || wide ? WIDE_SCALE : LOW_POWER ? [1, 1.5] : [1, 1.75]}
+      // fixed at mount: changing this prop later blacks out a frame, so DprManager changes the ratio instead
+      dpr={wide ? WIDE_SCALE : LOW_POWER ? [1, 1.5] : [1, 1.75]}
       camera={{ fov: HOME_FOV, near: 0.05, far: 40, position: HOME_VIEW.pos }}
       gl={{ antialias: !LOW_POWER, powerPreference: "high-performance" }}
       onCreated={({ scene }) => {
@@ -667,6 +671,7 @@ export default function Room({ onReady }: { onReady?: () => void }) {
       )}
       <Shutter />
       <FrameLimiter />
+      <AutoQuality />
       {DEBUG_PERF && (
         <>
           <PerfProbe />

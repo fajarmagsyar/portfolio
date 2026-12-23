@@ -78,6 +78,9 @@ export type Result = { id: string; label: string; ms: number; fps: number; gainM
 
 type PerfState = {
   flags: Flags;
+  /** the share of the usual resolution the room is drawn at: lowered by AutoQuality on a slow device */
+  resScale: number;
+  setResScale: (resScale: number) => void;
   metrics: Metrics | null;
   results: Result[] | null;
   baseline: { ms: number; fps: number } | null;
@@ -128,6 +131,8 @@ const SAMPLE = 2500;
 
 export const usePerf = create<PerfState>((set, get) => ({
   flags: DEFAULT_FLAGS,
+  resScale: 1,
+  setResScale: (resScale) => set({ resScale }),
   metrics: null,
   results: null,
   baseline: null,
